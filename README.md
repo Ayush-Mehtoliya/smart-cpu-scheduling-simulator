@@ -4,7 +4,7 @@ A web-based CPU scheduling simulator built using Python, Flask, MySQL, HTML, CSS
 
 ## Features
 
-- FCFS (First Come, First Served)
+- FCFS (First Come, First Serve)
 - SJF (Shortest Job First)
 - SRTF (Shortest Remaining Time First)
 - Priority Scheduling
@@ -124,8 +124,8 @@ smart-cpu-scheduling-simulator/
 
 ## Notes
 
-- Each developer must configure their own MySQL credentials.
-- The database schema creates the tables but does not include existing simulation data.
+- Each Developer must configure their own MySQL credentials.
+- The Database schema creates the tables but does not include existing simulation data.
 
 
 
