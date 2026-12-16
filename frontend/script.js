@@ -18,6 +18,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const quantumInput = $("quantum");
     const message = $("message");
 
+    // ---- Light / dark theme toggle (choice is remembered) ----
+    const themeToggle = $("theme-toggle");
+    const root = document.documentElement;
+
+    function applyTheme(theme) {
+        root.setAttribute("data-theme", theme);
+        const next = theme === "dark" ? "light" : "dark";
+        themeToggle.setAttribute("aria-label", `Switch to ${next} mode`);
+        themeToggle.title = `Switch to ${next} mode`;
+    }
+
+    applyTheme(root.getAttribute("data-theme") || "light");
+
+    themeToggle.addEventListener("click", () => {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try { localStorage.setItem("schedsim-theme", next); } catch (e) {}
+    });
+
     function showMessage(text, isError = false) {
         message.textContent = text;
         message.classList.toggle("error", isError);
@@ -110,9 +129,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const gantt = $("gantt-chart");
         gantt.replaceChildren();
 
+        const colorIndex = new Map();
+
         for (const segment of result.gantt) {
             const block = document.createElement("div");
             block.className = "gantt-block";
+
+            if (!colorIndex.has(segment.pid)) {
+                colorIndex.set(segment.pid, colorIndex.size % 8);
+            }
+            block.dataset.c = colorIndex.get(segment.pid);
             block.style.flexGrow = Math.max(1, segment.end - segment.start);
             block.title = `${segment.pid}: ${segment.start}–${segment.end}`;
 
@@ -404,10 +430,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch("/api/health");
             if (!response.ok) throw new Error("API unavailable");
 
-            status.textContent = "API Connected";
+            status.textContent = "API connected";
             status.classList.add("connected");
         } catch {
-            status.textContent = "API Disconnected";
+            status.textContent = "API disconnected";
+            status.classList.add("offline");
         }
     }
 
@@ -495,4 +522,53 @@ document.addEventListener("DOMContentLoaded", () => {
     loadHistory();
     loadExportRunOptions();
     loadSavedWorkloads();
+
+    // ---- Floating section dock: sliding highlight + scroll spy ----
+    const dock = $("dock");
+    const dockLinks = [...dock.querySelectorAll("a")];
+    const dockBlob = dock.querySelector(".dock-blob");
+    const dockSections = dockLinks.map((a) => $(a.dataset.target));
+
+    function setActive(id) {
+        let activeLink = dockLinks[0];
+
+        for (const link of dockLinks) {
+            const isActive = link.dataset.target === id;
+            link.setAttribute("aria-current", isActive ? "true" : "false");
+            if (isActive) activeLink = link;
+        }
+
+        dockBlob.style.width = `${activeLink.offsetWidth}px`;
+        dockBlob.style.transform = `translateX(${activeLink.offsetLeft}px)`;
+    }
+
+    function updateActiveFromScroll() {
+        const atBottom =
+            window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 6;
+
+        if (atBottom) {
+            setActive(dockSections[dockSections.length - 1].id);
+            return;
+        }
+
+        const probe = window.innerHeight * 0.4;
+        let current = dockSections[0];
+
+        for (const section of dockSections) {
+            if (section.getBoundingClientRect().top <= probe) current = section;
+        }
+
+        setActive(current.id);
+    }
+
+    for (const link of dockLinks) {
+        link.addEventListener("click", () => setActive(link.dataset.target));
+    }
+
+    window.addEventListener("scroll", updateActiveFromScroll, { passive: true });
+    window.addEventListener("resize", updateActiveFromScroll);
+    updateActiveFromScroll();
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(updateActiveFromScroll);
+    }
 });
