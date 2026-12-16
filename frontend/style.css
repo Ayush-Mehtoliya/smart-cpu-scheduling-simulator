@@ -1,8 +1,3 @@
-/* ==========================================================
-   SchedSim — soft notebook theme
-   Pastel paper, indigo ink, a dot-grid page and a little grain.
-   Light = daytime desk. Dark = late-night study session.
-   ========================================================== */
 
 :root {
     --bg: #ecedf7;
@@ -27,7 +22,7 @@
     --field-bg: #ffffff;
     --focus: rgba(242, 144, 123, 0.45);
 
-    /* pastel set used for tape, sticky notes and Gantt blocks */
+    /* pastel set used for tape,sticky notes and Gantt blocks */
     --mint: #bfe6d3;
     --sky: #bddaf4;
     --lilac: #d6cbf1;
@@ -74,6 +69,8 @@
 
     --field-bg: #1a1830;
     --focus: rgba(244, 160, 140, 0.45);
+
+    /* pastel set used for tape,sticky notes and Gantt blocks */   
 
     --mint: #8fcdb4;
     --sky: #93bfe8;
