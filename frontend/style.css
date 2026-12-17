@@ -877,3 +877,6 @@ root {
         background-position: left -70px top 24%, right -40px bottom 6%;
     }
 }
+[hidden] {
+    display: none !important;
+}

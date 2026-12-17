@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const exportProcessDetailsButton = $("export-process-details");
     const exportRunSelect = $("export-run-id");
     const quantumField = $("quantum-field");
+    const priorityHeading = $("priority-heading");
     const quantumInput = $("quantum");
     const message = $("message");
 
@@ -63,6 +64,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (item.min !== undefined) input.min = item.min;
             if (item.type === "number") input.step = "1";
+            if (item.className === "priority") {
+                cell.hidden = algorithmSelect.value !== "Priority";
+            }
 
             cell.appendChild(input);
             row.appendChild(cell);
@@ -446,14 +450,24 @@ document.addEventListener("DOMContentLoaded", () => {
     resetButton.addEventListener("click", () => {
         processTable.replaceChildren();
         addProcess("P1");
+        updateAlgorithmFields();
         $("results-content").hidden = true;
         $("results-placeholder").hidden = false;
         showMessage("Processes reset.");
     });
 
-    algorithmSelect.addEventListener("change", () => {
-        quantumField.hidden = algorithmSelect.value !== "Round Robin";
-    });
+    function updateAlgorithmFields() {
+        const algorithm = algorithmSelect.value;
+
+        quantumField.hidden = algorithm !== "Round Robin";
+        priorityHeading.hidden = algorithm !== "Priority";
+
+        processTable.querySelectorAll(".priority").forEach((input) => {
+            input.closest("td").hidden = algorithm !== "Priority";
+        });
+    }
+
+    algorithmSelect.addEventListener("change", updateAlgorithmFields);
 
     runButton.addEventListener("click", async () => {
         try {
