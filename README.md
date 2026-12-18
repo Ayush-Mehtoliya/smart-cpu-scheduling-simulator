@@ -6,7 +6,7 @@ A Web-Based Operating System CPU Scheduling Simulator Built with Python, Flask, 
 
 ## Overview
 
-** CPU Scheduling Simulator** is a web-based application designed to demonstrate, simulate, and analyze different CPU scheduling algorithms used by modern operating systems.
+**CPU Scheduling Simulator** is a web-based application designed to demonstrate, simulate, and analyze different CPU scheduling algorithms used by modern operating systems.
 
 CPU scheduling is one of the fundamental responsibilities of an operating system. It determines the order in which processes are allocated CPU time, directly influencing system performance, resource utilization, and process execution efficiency.
 
