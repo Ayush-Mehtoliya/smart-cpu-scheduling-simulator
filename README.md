@@ -1,4 +1,4 @@
-# Smart CPU Scheduling Simulator
+# CPU Scheduling Simulator
 
 A web-based CPU scheduling simulator built using Python, Flask, MySQL, HTML, CSS, and JavaScript.
 
