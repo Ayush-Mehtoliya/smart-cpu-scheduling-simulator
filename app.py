@@ -10,6 +10,7 @@ from scheduler import (
     sjf,
     srtf,
     priority_scheduling,
+    priority_preemptive,
     round_robin,
 )
 
@@ -103,6 +104,9 @@ def simulate():
         elif algorithm == "Priority":
             result = priority_scheduling(processes)
 
+        elif algorithm == "Priority Preemptive":
+            result = priority_preemptive(processes)
+
         elif algorithm == "Round Robin":
             if (
                 isinstance(quantum, bool)
@@ -119,7 +123,7 @@ def simulate():
             return jsonify({
                 "error": (
                     "Unsupported algorithm. Use FCFS, SJF, SRTF, "
-                    "Priority, or Round Robin."
+                    "Priority, Priority Preemptive, or Round Robin."
                 )
             }), 400
 
