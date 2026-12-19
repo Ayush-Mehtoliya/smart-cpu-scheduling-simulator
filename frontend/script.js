@@ -7,6 +7,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const resetButton = $("reset-processes");
     const runButton = $("run-simulation");
     const algorithmSelect = $("algorithm");
+
+    // Both priority algorithms need the Priority column.
+    const usesPriority = (name) =>
+        name === "Priority" || name === "Priority Preemptive";
     const workloadName = $("workload-name");
     const savedWorkloadSelect = $("saved-workload");
     const loadWorkloadButton = $("load-workload");
@@ -65,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (item.min !== undefined) input.min = item.min;
             if (item.type === "number") input.step = "1";
             if (item.className === "priority") {
-                cell.hidden = algorithmSelect.value !== "Priority";
+                cell.hidden = !usesPriority(algorithmSelect.value);
             }
 
             cell.appendChild(input);
@@ -460,10 +464,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const algorithm = algorithmSelect.value;
 
         quantumField.hidden = algorithm !== "Round Robin";
-        priorityHeading.hidden = algorithm !== "Priority";
+        priorityHeading.hidden = !usesPriority(algorithm);
 
         processTable.querySelectorAll(".priority").forEach((input) => {
-            input.closest("td").hidden = algorithm !== "Priority";
+            input.closest("td").hidden = !usesPriority(algorithm);
         });
     }
 
