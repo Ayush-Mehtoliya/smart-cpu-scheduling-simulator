@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const runButton = $("run-simulation");
     const algorithmSelect = $("algorithm");
 
-    // Both priority algorithms need the Priority column.
+    
     const usesPriority = (name) =>
         name === "Priority" || name === "Priority Preemptive";
     const workloadName = $("workload-name");
@@ -28,23 +28,60 @@ document.addEventListener("DOMContentLoaded", () => {
     const root = document.documentElement;
 
     function applyTheme(theme) {
-        root.setAttribute("data-theme", theme);
-        const next = theme === "dark" ? "light" : "dark";
-        themeToggle.setAttribute("aria-label", `Switch to ${next} mode`);
-        themeToggle.title = `Switch to ${next} mode`;
+        const activeTheme = theme === "dark" ? "dark" : "light";
+        root.dataset.theme = activeTheme;
+
+        const nextTheme = activeTheme === "dark" ? "light" : "dark";
+        themeToggle.setAttribute("aria-label", `Switch to ${nextTheme} mode`);
+        themeToggle.title = `Switch to ${nextTheme} mode`;
     }
 
-    applyTheme(root.getAttribute("data-theme") || "light");
+    let savedTheme = null;
+    try {
+        savedTheme = localStorage.getItem("schedsim-theme");
+    } catch {
+        // Storage can be unavailable in restricted browsing contexts.
+    }
+
+    applyTheme(savedTheme || root.dataset.theme || "light");
 
     themeToggle.addEventListener("click", () => {
-        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        applyTheme(next);
-        try { localStorage.setItem("schedsim-theme", next); } catch (e) {}
+        const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+
+        try {
+            localStorage.setItem("schedsim-theme", nextTheme);
+        } catch {
+            // The theme still works for the current page when storage is unavailable.
+        }
     });
 
     function showMessage(text, isError = false) {
         message.textContent = text;
         message.classList.toggle("error", isError);
+        message.classList.toggle("success", !isError && Boolean(text));
+    }
+
+    async function requestJson(url, options = {}, fallbackMessage = "Request failed.") {
+        const response = await fetch(url, options);
+        let data;
+
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(fallbackMessage);
+        }
+
+        if (!response.ok) {
+            throw new Error(data?.error || fallbackMessage);
+        }
+
+        return data;
+    }
+
+    function setButtonBusy(button, isBusy, busyLabel, idleLabel) {
+        button.disabled = isBusy;
+        button.textContent = isBusy ? busyLabel : idleLabel;
     }
 
     function addProcess(pid = `P${processTable.children.length + 1}`) {
@@ -143,10 +180,14 @@ document.addEventListener("DOMContentLoaded", () => {
             const block = document.createElement("div");
             block.className = "gantt-block";
 
-            if (!colorIndex.has(segment.pid)) {
-                colorIndex.set(segment.pid, colorIndex.size % 8);
+            if (segment.pid === "IDLE") {
+                block.classList.add("idle");
+            } else {
+                if (!colorIndex.has(segment.pid)) {
+                    colorIndex.set(segment.pid, colorIndex.size % 8);
+                }
+                block.dataset.c = colorIndex.get(segment.pid);
             }
-            block.dataset.c = colorIndex.get(segment.pid);
             block.style.flexGrow = Math.max(1, segment.end - segment.start);
             block.title = `${segment.pid}: ${segment.start}–${segment.end}`;
 
@@ -232,33 +273,39 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     
     async function loadSavedWorkloads() {
-        savedWorkloadSelect.innerHTML =
-            '<option value="">Select a saved workload</option>';
+        savedWorkloadSelect.replaceChildren(
+            new Option("Loading saved workloads...", "")
+        );
 
         try {
-            const response = await fetch("/api/workloads");
-            const data = await response.json();
+            const data = await requestJson(
+                "/api/workloads",
+                {},
+                "Could not load workloads."
+            );
 
-            if (!response.ok) {
-                throw new Error(data.error || "Could not load workloads.");
+            const options = document.createDocumentFragment();
+
+            if (!data.workloads.length) {
+                options.appendChild(new Option("No saved workloads found", ""));
+            } else {
+                options.appendChild(new Option("Select a saved workload", ""));
+
+                for (const workload of data.workloads) {
+                    options.appendChild(
+                        new Option(
+                            `${workload.workload_name} (ID: ${workload.workload_id})`,
+                            workload.workload_id
+                        )
+                    );
+                }
             }
 
-            for (const workload of data.workloads) {
-                const option = document.createElement("option");
-                option.value = workload.workload_id;
-                option.textContent =
-                    `${workload.workload_name} (ID: ${workload.workload_id})`;
-
-                savedWorkloadSelect.appendChild(option);
-            }
-
-            if (data.workloads.length === 0) {
-                savedWorkloadSelect.innerHTML =
-                    '<option value="">No saved workloads found</option>';
-            }
+            savedWorkloadSelect.replaceChildren(options);
         } catch (error) {
-            savedWorkloadSelect.innerHTML =
-                '<option value="">Failed to load workloads</option>';
+            savedWorkloadSelect.replaceChildren(
+                new Option("Failed to load workloads", "")
+            );
             showMessage(error.message, true);
         }
     }
@@ -271,16 +318,14 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        loadWorkloadButton.disabled = true;
-        loadWorkloadButton.textContent = "Loading...";
+        setButtonBusy(loadWorkloadButton, true, "Loading...", "Load Workload");
 
         try {
-            const response = await fetch(`/api/workloads/${workloadId}`);
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Could not load workload.");
-            }
+            const data = await requestJson(
+                `/api/workloads/${encodeURIComponent(workloadId)}`,
+                {},
+                "Could not load workload."
+            );
 
             processTable.replaceChildren();
 
@@ -294,6 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             workloadName.value = data.workload.workload_name;
+            updateAlgorithmFields();
 
             showMessage(
                 `Loaded "${data.workload.workload_name}" with ${data.processes.length} processes.`
@@ -301,42 +347,14 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
             showMessage(error.message, true);
         } finally {
-            loadWorkloadButton.disabled = false;
-            loadWorkloadButton.textContent = "Load Workload";
-        }
-    }
-    
-    async function loadExportRunOptions() {
-        exportRunSelect.innerHTML =
-            '<option value="">Select a simulation run</option>';
-
-        try {
-            const response = await fetch("/api/history");
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Could not load simulation runs."
-                );
-            }
-
-            for (const run of data.history || []) {
-                const option = document.createElement("option");
-                option.value = run.run_id;
-                option.textContent =
-                    `Run ${run.run_id} — ${run.workload_name} (${run.algorithm})`;
-
-                exportRunSelect.appendChild(option);
-            }
-        } catch (error) {
-            showMessage(error.message, true);
+            setButtonBusy(loadWorkloadButton, false, "Loading...", "Load Workload");
         }
     }
 
     function downloadCsv(url) {
         window.location.href = url;
     }
-    
+
     exportHistoryButton.addEventListener("click", () => {
         downloadCsv("/api/export/history");
     });
@@ -349,7 +367,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        downloadCsv(`/api/export/simulation/${runId}`);
+        downloadCsv(`/api/export/simulation/${encodeURIComponent(runId)}`);
     });
 
 
@@ -358,29 +376,32 @@ document.addEventListener("DOMContentLoaded", () => {
    
     async function loadHistory() {
         const historyMessage = $("history-message");
+        const table = $("history-table");
+
         historyMessage.textContent = "Loading history...";
 
         try {
-            const response = await fetch("/api/history");
-            const data = await response.json();
+            const data = await requestJson(
+                "/api/history",
+                {},
+                "Could not load history."
+            );
 
-            if (!response.ok) {
-                throw new Error(data.error || "Could not load history.");
-            }
+            const history = data.history || [];
+            const tableRows = document.createDocumentFragment();
+            const exportOptions = document.createDocumentFragment();
 
-            const table = $("history-table");
-            table.replaceChildren();
+            exportOptions.appendChild(new Option("Select a simulation run", ""));
 
-            if (!data.history || data.history.length === 0) {
-                historyMessage.textContent = "No simulation history yet.";
-                return;
-            }
+            for (const run of history) {
+                exportOptions.appendChild(
+                    new Option(
+                        `Run ${run.run_id} — ${run.workload_name} (${run.algorithm})`,
+                        run.run_id
+                    )
+                );
 
-            historyMessage.textContent = `${data.count} saved simulation(s).`;
-
-            for (const run of data.history) {
                 const row = document.createElement("tr");
-
                 const values = [
                     run.run_id,
                     run.workload_name,
@@ -397,72 +418,75 @@ document.addEventListener("DOMContentLoaded", () => {
                     row.appendChild(cell);
                 }
 
-                // Create the Delete button.
                 const actionCell = document.createElement("td");
                 const deleteButton = document.createElement("button");
 
                 deleteButton.type = "button";
                 deleteButton.textContent = "Delete";
                 deleteButton.className = "button secondary";
-
-                deleteButton.addEventListener("click", async () => {
-                    const confirmed = confirm(
-                        `Delete simulation run ${run.run_id}? This cannot be undone.`
-                    );
-
-                    if (!confirmed) {
-                        return;
-                    }
-
-                    deleteButton.disabled = true;
-                    deleteButton.textContent = "Deleting...";
-
-                    try {
-                        const deleteResponse = await fetch(
-                            `/api/history/${run.run_id}`,
-                            { method: "DELETE" }
-                        );
-
-                        const result = await deleteResponse.json();
-
-                        if (!deleteResponse.ok) {
-                            throw new Error(
-                                result.error || "Could not delete simulation."
-                            );
-                        }
-
-                        historyMessage.textContent =
-                            result.message || "Simulation deleted successfully.";
-
-                        await loadHistory();
-                    } catch (error) {
-                        alert(`Delete failed: ${error.message}`);
-                        deleteButton.disabled = false;
-                        deleteButton.textContent = "Delete";
-                    }
-                });
+                deleteButton.dataset.runId = run.run_id;
 
                 actionCell.appendChild(deleteButton);
                 row.appendChild(actionCell);
-                table.appendChild(row);
+                tableRows.appendChild(row);
             }
+
+            table.replaceChildren(tableRows);
+            exportRunSelect.replaceChildren(exportOptions);
+
+            historyMessage.textContent = history.length
+                ? `${data.count ?? history.length} saved simulation(s).`
+                : "No simulation history yet.";
         } catch (error) {
             historyMessage.textContent = `History error: ${error.message}`;
+            exportRunSelect.replaceChildren(
+                new Option("Could not load simulation runs", "")
+            );
         }
     }
 
+    $("history-table").addEventListener("click", async (event) => {
+        const deleteButton = event.target.closest("button[data-run-id]");
+
+        if (!deleteButton) return;
+
+        const runId = deleteButton.dataset.runId;
+        const confirmed = window.confirm(
+            `Delete simulation run ${runId}? This cannot be undone.`
+        );
+
+        if (!confirmed) return;
+
+        deleteButton.disabled = true;
+        deleteButton.textContent = "Deleting...";
+
+        try {
+            const result = await requestJson(
+                `/api/history/${encodeURIComponent(runId)}`,
+                { method: "DELETE" },
+                "Could not delete simulation."
+            );
+
+            showMessage(result.message || "Simulation deleted successfully.");
+            await loadHistory();
+        } catch (error) {
+            showMessage(`Delete failed: ${error.message}`, true);
+            deleteButton.disabled = false;
+            deleteButton.textContent = "Delete";
+        }
+    });
 
     async function checkApi() {
         const status = $("api-status");
 
         try {
-            const response = await fetch("/api/health");
-            if (!response.ok) throw new Error("API unavailable");
-
+            await requestJson("/api/health", {}, "API unavailable");
             status.textContent = "API connected";
+            status.classList.remove("offline");
             status.classList.add("connected");
         } catch {
             status.textContent = "API disconnected";
+            status.classList.remove("connected");
             status.classList.add("offline");
         }
     }
@@ -520,17 +544,15 @@ document.addEventListener("DOMContentLoaded", () => {
             runButton.textContent = "Running...";
             showMessage("Running simulation...");
 
-            const response = await fetch("/api/simulate", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(body)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Simulation failed.");
-            }
+            const result = await requestJson(
+                "/api/simulate",
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                },
+                "Simulation failed."
+            );
 
             renderResults(result);
             showMessage(
@@ -547,10 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
    
-    refreshHistoryButton.addEventListener("click", async () => {
-        await loadHistory();
-        await loadExportRunOptions();
-    });
+    refreshHistoryButton.addEventListener("click", loadHistory);
 
 
     addProcess("P1");
@@ -559,7 +578,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     checkApi();
     loadHistory();
-    loadExportRunOptions();
     loadSavedWorkloads();
 
     // ---- Floating section dock: sliding highlight + scroll spy ----
@@ -604,10 +622,23 @@ document.addEventListener("DOMContentLoaded", () => {
         link.addEventListener("click", () => setActive(link.dataset.target));
     }
 
-    window.addEventListener("scroll", updateActiveFromScroll, { passive: true });
-    window.addEventListener("resize", updateActiveFromScroll);
+    let scrollUpdatePending = false;
+
+    function scheduleActiveUpdate() {
+        if (scrollUpdatePending) return;
+
+        scrollUpdatePending = true;
+        window.requestAnimationFrame(() => {
+            updateActiveFromScroll();
+            scrollUpdatePending = false;
+        });
+    }
+
+    window.addEventListener("scroll", scheduleActiveUpdate, { passive: true });
+    window.addEventListener("resize", scheduleActiveUpdate);
     updateActiveFromScroll();
-    if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(updateActiveFromScroll);
+
+    if (document.fonts?.ready) {
+        document.fonts.ready.then(scheduleActiveUpdate);
     }
 });
