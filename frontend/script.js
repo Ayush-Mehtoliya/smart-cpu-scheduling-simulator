@@ -163,13 +163,26 @@ document.addEventListener("DOMContentLoaded", () => {
         const metrics = $("metrics");
         metrics.replaceChildren();
 
+        // Throughput and CPU utilization come from the timeline itself.
+        const totalTime = Math.max(
+            ...result.processes.map((p) => p.completion_time)
+        );
+        const busyTime = result.gantt
+            .filter((segment) => segment.pid !== "IDLE")
+            .reduce((sum, segment) => sum + (segment.end - segment.start), 0);
+
+        const throughput = result.processes.length / totalTime;
+        const cpuUtilization = (busyTime / totalTime) * 100;
+
         const metricLabels = [
-            ["Average Waiting Time", result.averages.waiting_time],
-            ["Average Turnaround Time", result.averages.turnaround_time],
-            ["Average Response Time", result.averages.response_time]
+            ["Average Waiting Time", result.averages.waiting_time.toFixed(2), ""],
+            ["Average Turnaround Time", result.averages.turnaround_time.toFixed(2), ""],
+            ["Average Response Time", result.averages.response_time.toFixed(2), ""],
+            ["Throughput", throughput.toFixed(2), "processes per time unit"],
+            ["CPU Utilization", `${cpuUtilization.toFixed(1)}%`, `busy ${busyTime} of ${totalTime} time units`]
         ];
 
-        for (const [label, value] of metricLabels) {
+        for (const [label, value, note] of metricLabels) {
             const card = document.createElement("div");
             card.className = "metric-card";
 
@@ -177,9 +190,17 @@ document.addEventListener("DOMContentLoaded", () => {
             heading.textContent = label;
 
             const number = document.createElement("p");
-            number.textContent = Number(value).toFixed(2);
+            number.textContent = value;
 
             card.append(heading, number);
+
+            if (note) {
+                const hint = document.createElement("span");
+                hint.className = "metric-note";
+                hint.textContent = note;
+                card.appendChild(hint);
+            }
+
             metrics.appendChild(card);
         }
 
