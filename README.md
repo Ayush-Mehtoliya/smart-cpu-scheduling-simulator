@@ -6,9 +6,7 @@ A Web-Based Operating System CPU Scheduling Simulator Built with Python, Flask, 
 
 ## Overview
 
-
-
-** CPU Scheduling Simulator** is a web-based application designed to demonstrate, simulate, and analyze different CPU scheduling algorithms used by modern operating systems.
+**CPU Scheduling Simulator** is a web-based application designed to demonstrate, simulate, and analyze different CPU scheduling algorithms used by modern operating systems.
 
 CPU scheduling is one of the fundamental responsibilities of an operating system. It determines the order in which processes are allocated CPU time, directly influencing system performance, resource utilization, and process execution efficiency.
 
@@ -16,11 +14,13 @@ This project provides an interactive environment where users can create process 
 
 The application also supports workload management, persistent simulation history, and CSV exports, allowing users to save, revisit, and compare simulation results.
 
+---
+
 ## Key Features
 
 ### 1. CPU Scheduling Algorithms
 
-The simulator implements five fundamental CPU scheduling algorithms:
+The simulator implements five fundamental CPU scheduling algorithms, including both preemptive and non-preemptive Priority Scheduling.
 
 | Algorithm | Type | Description |
 |---|---|---|
@@ -93,20 +93,18 @@ The project uses a traditional frontend-backend architecture with a relational d
 
 ## System Architecture
 
-The application follows a three-layer architecture:
+The application follows a three-layer architecture.
 
 ### 1. Presentation Layer (Frontend)
 
 The frontend is responsible for user interaction and displaying simulation results.
 
-Technologies:
-
+**Technologies:**
 - HTML
 - CSS
 - JavaScript
 
-Responsibilities:
-
+**Responsibilities:**
 - Collecting process information.
 - Sending requests to the backend.
 - Displaying scheduling results.
@@ -118,8 +116,7 @@ Responsibilities:
 
 The backend is developed using Python and Flask.
 
-Responsibilities:
-
+**Responsibilities:**
 - Handling HTTP requests.
 - Validating incoming data.
 - Executing CPU scheduling algorithms.
@@ -132,8 +129,7 @@ Responsibilities:
 
 MySQL is used for persistent storage.
 
-Responsibilities:
-
+**Responsibilities:**
 - Storing saved workloads.
 - Maintaining simulation records.
 - Storing process information and scheduling results.
@@ -170,6 +166,7 @@ smart-cpu-scheduling-simulator/
 │   ├── __init__.py
 │   ├── fcfs.py
 │   ├── priority.py
+│   ├── priority_preemptive.py
 │   ├── round_robin.py
 │   ├── sjf.py
 │   └── srtf.py
@@ -181,6 +178,7 @@ smart-cpu-scheduling-simulator/
 ├── tests/
 │   ├── test_fcfs.py
 │   ├── test_priority.py
+│   ├── test_priority_preemptive.py
 │   ├── test_round_robin.py
 │   ├── test_sjf.py
 │   └── test_srtf.py
@@ -209,7 +207,8 @@ smart-cpu-scheduling-simulator/
 | `scheduler/fcfs.py` | Implements First Come, First Served scheduling. |
 | `scheduler/sjf.py` | Implements Shortest Job First scheduling. |
 | `scheduler/srtf.py` | Implements Shortest Remaining Time First scheduling. |
-| `scheduler/priority.py` | Implements Priority Scheduling. |
+| `scheduler/priority.py` | Contains the Priority Scheduling implementation. |
+| `scheduler/priority_preemptive.py` | Contains the preemptive Priority Scheduling implementation. |
 | `scheduler/round_robin.py` | Implements Round Robin scheduling. |
 | `services/` | Contains application-level simulation logic. |
 | `services/__init__.py` | Initializes the services Python package. |
@@ -219,7 +218,8 @@ smart-cpu-scheduling-simulator/
 | `tests/test_sjf.py` | Tests SJF implementation. |
 | `tests/test_srtf.py` | Tests SRTF implementation. |
 | `tests/test_priority.py` | Tests Priority Scheduling implementation. |
-| `tests/test_round_robin.py` | Tests Round Robin implementation. |
+| `tests/test_priority_preemptive.py` | Tests preemptive Priority Scheduling implementation. |
+| `tests/test_round_robin.py` | Tests Round Robin scheduling implementation. |
 | `app.py` | Main Flask application and backend entry point. |
 | `requirements.txt` | Lists required Python dependencies. |
 | `.env.example` | Provides an example environment configuration. |
@@ -241,8 +241,6 @@ Before installing the application, ensure that the following software is install
 
 ---
 
-
-
 ## Installation and Setup
 
 Follow these steps to run the project locally.
@@ -256,7 +254,6 @@ git clone https://github.com/Ayush-Mehtoliya/smart-cpu-scheduling-simulator
 Navigate into the project directory:
 
 ```bash
-
 cd smart-cpu-scheduling-simulator
 ```
 
@@ -318,7 +315,7 @@ cp .env.example .env
 
 Open the `.env` file and configure your MySQL credentials.
 
-Example configuration:
+**Example configuration:**
 
 ```env
 DB_HOST=localhost
@@ -344,26 +341,8 @@ python app.py
 
 Once the server starts successfully, open your browser and navigate to:
 
-
-
-
-
 ```text
 http://127.0.0.1:5000/
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ```
 
 The application should now be accessible locally.
@@ -452,7 +431,7 @@ To contribute:
 5. Commit your changes with a descriptive commit message.
 6. Open a Pull Request describing your changes.
 
-Example:
+**Example:**
 
 ```bash
 git checkout -b feature/your-feature
@@ -460,6 +439,7 @@ git add .
 git commit -m "Add your feature"
 git push origin feature/your-feature
 ```
-<p align="center">
-  <b>Understand CPU Scheduling. Visualize Execution. Analyze Performance.</b>
-</p>
+
+---
+
+**Understand CPU Scheduling. Visualize Execution. Analyze Performance.**
